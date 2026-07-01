@@ -107,6 +107,18 @@
           <span class="result-count" id="rss-count"></span>
         </div>
 
+        <div class="ai-paste-block">
+          <div class="ai-paste-header">
+            <strong>➕ Dodaj własne źródło RSS</strong>
+          </div>
+          <form id="rss-add-form" class="rss-add-form">
+            <input type="text" id="rss-source-name" placeholder="Nazwa źródła (np. Ben's Bites)" required />
+            <input type="url" id="rss-source-url" placeholder="Adres kanału RSS (https://…)" required />
+            <button type="submit" class="btn btn-accent btn-small">Dodaj</button>
+          </form>
+          <div id="custom-rss-list" class="tag-row"></div>
+        </div>
+
         <div id="rss-list" class="prompts-list">
           <p class="placeholder">Kliknij „Pobierz najnowsze newsy”, żeby załadować aktualności ↑</p>
         </div>
@@ -146,10 +158,23 @@
       </div>
       <div class="ai-paste-block">
         <div class="ai-paste-header">
-          <strong>🤖 Wklej analizę z Gemini / ChatGPT</strong>
-          <button type="button" class="btn btn-ghost btn-small" id="copy-gemini-prompt">📋 Kopiuj prompt dla AI</button>
+          <strong>🤖 Rozwiń pomysł przez AI</strong>
         </div>
-        <p class="ai-paste-hint">Wrzuć pobrane wideo do Gemini z tym promptem, a odpowiedź wklej niżej — formularz uzupełni się sam.</p>
+        <p class="ai-paste-hint">Wybierz źródło pomysłu, skopiuj gotowy prompt, wklej go do Gemini/ChatGPT, a odpowiedź wrzuć w pole niżej — formularz uzupełni się sam.</p>
+
+        <div class="ai-source-row">
+          <span class="ai-source-label">🎬 Z wideo:</span>
+          <button type="button" class="btn btn-ghost btn-small" id="copy-gemini-prompt">📋 Kopiuj prompt dla wideo</button>
+        </div>
+
+        <div class="ai-source-row">
+          <span class="ai-source-label">✍️ Mój surowy pomysł:</span>
+        </div>
+        <div class="rss-add-form">
+          <input type="text" id="own-idea-input" placeholder="np. „post o tym jak planuję sobie content na tydzień”" />
+          <button type="button" class="btn btn-ghost btn-small" id="copy-own-idea-prompt">📋 Kopiuj prompt do rozwinięcia</button>
+        </div>
+
         <textarea id="ai-paste-textarea" rows="6" placeholder="Wklej tutaj odpowiedź od AI (Tytuł / Hook / Treść / Call to Action / Etap lejka / Wiedza dla odbiorcy / Wskazówki jak przerobić)…"></textarea>
         <button type="button" class="btn btn-accent btn-small" id="ai-paste-fill">✨ Uzupełnij formularz</button>
       </div>

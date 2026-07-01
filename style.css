@@ -456,6 +456,56 @@ input:focus, select:focus, textarea:focus {
   resize: vertical;
 }
 
+.ai-source-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ai-source-label {
+  font-size: 12.5px;
+  color: var(--text-dim);
+  min-width: 130px;
+}
+
+.rss-add-form {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rss-add-form input {
+  flex: 1;
+  min-width: 160px;
+}
+
+.rss-source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 3px 6px 3px 10px;
+  border-radius: 999px;
+}
+
+.rss-source-chip button {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 2px 4px;
+}
+
+.rss-source-chip button:hover {
+  color: var(--accent-2);
+}
+
 .form-divider {
   border: none;
   border-top: 1px solid var(--border);

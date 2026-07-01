@@ -29,6 +29,22 @@ Etap lejka: [ToFu / MoFu / BoFu + krótkie uzasadnienie w nawiasie]
 Wiedza dla odbiorcy: [najważniejsza wiedza/lekcja, jaką widz wynosi z tego wideo]
 Wskazówki jak przerobić na swój pomysł/markę: [konkretna propozycja, jak zaadaptować ten hook/format/strukturę do własnej marki, najlepiej z przykładowym nowym hookiem]`;
 
+function ideaDevPromptTemplate(raw) {
+  return `Mam surowy pomysł na post/rolkę do social media o AI, narzędziach i tworzeniu contentu. Pomóż mi go rozwinąć w pełny, przemyślany koncept. Zwróć odpowiedź dokładnie w poniższym formacie, zachowując nagłówki, po polsku.
+
+--- MÓJ SUROWY POMYSŁ ---
+${raw}
+--- KONIEC ---
+
+Tytuł: [krótki, chwytliwy tytuł tematu w 3-8 słowach]
+Hook: [chwytliwe pierwsze zdanie posta/rolki]
+Treść: [rozwinięcie - o czym dokładnie będzie ten post, co warto powiedzieć]
+Call to Action: [wezwanie do działania]
+Etap lejka: [ToFu / MoFu / BoFu + krótkie uzasadnienie w nawiasie]
+Wiedza dla odbiorcy: [najważniejsza wiedza/lekcja, jaką widz wynosi z tego posta]
+Wskazówki jak przerobić na swój pomysł/markę: [jak dopracować to pod moją markę, ewentualnie alternatywny wariant hooka]`;
+}
+
 const AI_FIELD_DEFS = [
   { key: "title", labels: ["Tytuł", "Tytul", "Title"] },
   { key: "hook", labels: ["Hook"] },
@@ -403,6 +419,71 @@ const RSS_SOURCES = [
 
 const RSS_CORS_PROXY = "https://corsproxy.io/?url=";
 const RSS_FETCH_TIMEOUT_MS = 10000;
+const CUSTOM_RSS_STORAGE_KEY = "content-generator:custom-rss-sources:v1";
+
+function loadCustomRssSources() {
+  try {
+    const raw = localStorage.getItem(CUSTOM_RSS_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveCustomRssSources(list) {
+  localStorage.setItem(CUSTOM_RSS_STORAGE_KEY, JSON.stringify(list));
+}
+
+let customRssSources = loadCustomRssSources();
+
+function allRssSources() {
+  return RSS_SOURCES.concat(customRssSources);
+}
+
+function renderCustomRssList() {
+  const container = document.getElementById("custom-rss-list");
+  if (!customRssSources.length) {
+    container.innerHTML = "";
+    return;
+  }
+  container.innerHTML = customRssSources
+    .map(
+      (s, i) => `
+      <span class="rss-source-chip">
+        ${escapeHtml(s.name)}
+        <button type="button" data-remove-rss="${i}" title="Usuń źródło">✕</button>
+      </span>
+    `
+    )
+    .join("");
+}
+
+document.getElementById("rss-add-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const nameInput = document.getElementById("rss-source-name");
+  const urlInput = document.getElementById("rss-source-url");
+  const name = nameInput.value.trim();
+  const url = urlInput.value.trim();
+  if (!name || !url) return;
+  customRssSources.push({ name, url });
+  saveCustomRssSources(customRssSources);
+  renderCustomRssList();
+  nameInput.value = "";
+  urlInput.value = "";
+  showToast(`Dodano źródło „${name}” — kliknij „Pobierz najnowsze newsy”, żeby je wczytać`);
+});
+
+document.getElementById("custom-rss-list").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-remove-rss]");
+  if (!btn) return;
+  const idx = Number(btn.dataset.removeRss);
+  const removed = customRssSources.splice(idx, 1)[0];
+  saveCustomRssSources(customRssSources);
+  renderCustomRssList();
+  if (removed) showToast(`Usunięto źródło „${removed.name}”`);
+});
+
+renderCustomRssList();
 
 let rssItems = [];
 let rssLoading = false;
@@ -505,26 +586,27 @@ document.getElementById("btn-fetch-rss").addEventListener("click", async () => {
   rssLoading = true;
   const btn = document.getElementById("btn-fetch-rss");
   const originalLabel = btn.textContent;
+  const sources = allRssSources();
   btn.textContent = "⏳ Pobieram…";
   btn.disabled = true;
-  document.getElementById("rss-list").innerHTML = `<p class="placeholder">Pobieram najnowsze newsy z ${RSS_SOURCES.length} źródeł…</p>`;
+  document.getElementById("rss-list").innerHTML = `<p class="placeholder">Pobieram najnowsze newsy z ${sources.length} źródeł…</p>`;
 
   rssItems = [];
   let failedCount = 0;
-  const results = await Promise.allSettled(RSS_SOURCES.map(fetchOneFeed));
+  const results = await Promise.allSettled(sources.map(fetchOneFeed));
   results.forEach((r, i) => {
     if (r.status === "fulfilled") {
       rssItems.push(...r.value);
     } else {
       failedCount++;
-      console.warn("Nie udało się pobrać kanału:", RSS_SOURCES[i].name, r.reason);
+      console.warn("Nie udało się pobrać kanału:", sources[i].name, r.reason);
     }
   });
   rssItems.sort((a, b) => new Date(b.pubDate || 0) - new Date(a.pubDate || 0));
 
   const sourceSelect = document.getElementById("filter-rss-source");
   sourceSelect.innerHTML = '<option value="">Wszystkie źródła</option>';
-  RSS_SOURCES.forEach((s) => {
+  sources.forEach((s) => {
     const opt = document.createElement("option");
     opt.value = s.name;
     opt.textContent = s.name;
@@ -537,7 +619,7 @@ document.getElementById("btn-fetch-rss").addEventListener("click", async () => {
   rssLoading = false;
 
   if (failedCount) {
-    showToast(`Załadowano newsy (${failedCount}/${RSS_SOURCES.length} źródeł nie odpowiedziało)`);
+    showToast(`Załadowano newsy (${failedCount}/${sources.length} źródeł nie odpowiedziało)`);
   } else {
     showToast("Newsy załadowane ✓");
   }
@@ -664,6 +746,7 @@ const aiPasteTextarea = document.getElementById("ai-paste-textarea");
 function openIdeaForm(prefill) {
   ideaForm.reset();
   aiPasteTextarea.value = "";
+  document.getElementById("own-idea-input").value = "";
   if (prefill) {
     ideaForm.title.value = prefill.title || "";
     ideaForm.hook.value = prefill.hook || "";
@@ -686,6 +769,16 @@ formOverlay.addEventListener("click", (e) => {
 
 document.getElementById("copy-gemini-prompt").addEventListener("click", () => {
   copyToClipboard(GEMINI_PROMPT_TEMPLATE, "Prompt skopiowany — wklej go do Gemini razem z wideo 🎬");
+});
+
+document.getElementById("copy-own-idea-prompt").addEventListener("click", () => {
+  const input = document.getElementById("own-idea-input");
+  const raw = input.value.trim();
+  if (!raw) {
+    showToast("Wpisz najpierw swój surowy pomysł");
+    return;
+  }
+  copyToClipboard(ideaDevPromptTemplate(raw), "Prompt skopiowany — wklej go do Gemini/ChatGPT ✍️");
 });
 
 document.getElementById("ai-paste-fill").addEventListener("click", () => {
