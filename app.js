@@ -45,6 +45,16 @@ Wiedza dla odbiorcy: [najważniejsza wiedza/lekcja, jaką widz wynosi z tego pos
 Wskazówki jak przerobić na swój pomysł/markę: [jak dopracować to pod moją markę, ewentualnie alternatywny wariant hooka]`;
 }
 
+const DOCUMENT_PROMPT_TEMPLATE = `Przeanalizuj załączony dokument (PDF/DOCX/MD) i zaproponuj na jego podstawie JEDEN pomysł na post/rolkę do social media o AI, narzędziach i tworzeniu contentu — wybierz najciekawszy, najbardziej nośny wątek z dokumentu. Zwróć odpowiedź dokładnie w poniższym formacie, zachowując nagłówki, po polsku. (Jeśli chcę więcej pomysłów z tego samego dokumentu, poproszę Cię o kolejny osobno.)
+
+Tytuł: [krótki, chwytliwy tytuł tematu w 3-8 słowach]
+Hook: [chwytliwe pierwsze zdanie posta/rolki]
+Treść: [rozwinięcie - jaki wątek z dokumentu wykorzystać i co dokładnie powiedzieć]
+Call to Action: [wezwanie do działania]
+Etap lejka: [ToFu / MoFu / BoFu + krótkie uzasadnienie w nawiasie]
+Wiedza dla odbiorcy: [najważniejsza wiedza/lekcja z dokumentu, jaką widz wynosi z tego posta]
+Wskazówki jak przerobić na swój pomysł/markę: [jak dopracować to pod moją markę, najlepiej z przykładowym hookiem]`;
+
 const AI_FIELD_DEFS = [
   { key: "title", labels: ["Tytuł", "Tytul", "Title"] },
   { key: "hook", labels: ["Hook"] },
@@ -769,6 +779,10 @@ formOverlay.addEventListener("click", (e) => {
 
 document.getElementById("copy-gemini-prompt").addEventListener("click", () => {
   copyToClipboard(GEMINI_PROMPT_TEMPLATE, "Prompt skopiowany — wklej go do Gemini razem z wideo 🎬");
+});
+
+document.getElementById("copy-document-prompt").addEventListener("click", () => {
+  copyToClipboard(DOCUMENT_PROMPT_TEMPLATE, "Prompt skopiowany — wklej go do Gemini/ChatGPT razem z dokumentem 📄");
 });
 
 document.getElementById("copy-own-idea-prompt").addEventListener("click", () => {
