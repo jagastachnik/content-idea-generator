@@ -20,6 +20,7 @@
         <button class="tab-btn active" data-tab="generator">🎲 Generator</button>
         <button class="tab-btn" data-tab="baza">📚 Baza pomysłów</button>
         <button class="tab-btn" data-tab="prompty">🧠 Prompty</button>
+        <button class="tab-btn" data-tab="rss">📡 Newsy AI</button>
         <button class="tab-btn" data-tab="moje">⭐ Moje pomysły</button>
       </nav>
     </header>
@@ -89,6 +90,26 @@
         </div>
 
         <div class="prompts-list" id="prompty-list"></div>
+      </section>
+
+      <!-- NEWSY AI TAB -->
+      <section class="tab-panel" id="tab-rss">
+        <div class="panel-intro">
+          <h2>Newsy AI</h2>
+          <p>Najnowsze wpisy z kilku sprawdzonych źródeł o AI. Wybierz news, skopiuj gotowy prompt razem z jego treścią, wklej do Gemini/ChatGPT, a odpowiedź wrzuć w „Dodaj pomysł” — uzupełni się tak samo jak przy wideo.</p>
+        </div>
+
+        <div class="toolbar">
+          <button class="btn btn-primary" id="btn-fetch-rss">🔄 Pobierz najnowsze newsy</button>
+          <select id="filter-rss-source">
+            <option value="">Wszystkie źródła</option>
+          </select>
+          <span class="result-count" id="rss-count"></span>
+        </div>
+
+        <div id="rss-list" class="prompts-list">
+          <p class="placeholder">Kliknij „Pobierz najnowsze newsy”, żeby załadować aktualności ↑</p>
+        </div>
       </section>
 
       <!-- MOJE POMYSŁY TAB -->

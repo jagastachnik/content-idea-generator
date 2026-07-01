@@ -389,6 +389,169 @@ promptyList.addEventListener("click", (e) => {
 document.getElementById("search-prompty").addEventListener("input", renderPrompty);
 document.getElementById("filter-tag-prompty").addEventListener("change", renderPrompty);
 
+// ---------- NEWSY AI tab ----------
+const RSS_SOURCES = [
+  { name: "OpenAI News", url: "https://openai.com/news/rss.xml" },
+  { name: "Google AI Blog", url: "https://blog.google/technology/ai/rss/" },
+  { name: "TechCrunch AI", url: "https://techcrunch.com/category/artificial-intelligence/feed/" },
+  { name: "The Verge AI", url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml" },
+  { name: "VentureBeat AI", url: "https://venturebeat.com/category/ai/feed/" },
+  { name: "Simon Willison", url: "https://simonwillison.net/atom/everything/" },
+  { name: "Import AI (Jack Clark)", url: "https://importai.substack.com/feed" },
+  { name: "Ars Technica AI", url: "https://arstechnica.com/ai/feed/" },
+];
+
+const RSS_CORS_PROXY = "https://corsproxy.io/?url=";
+const RSS_FETCH_TIMEOUT_MS = 10000;
+
+let rssItems = [];
+let rssLoading = false;
+
+function stripHtml(html) {
+  const div = document.createElement("div");
+  div.innerHTML = html || "";
+  return (div.textContent || div.innerText || "").trim();
+}
+
+function truncate(text, max) {
+  if (!text) return "";
+  return text.length > max ? text.slice(0, max).trim() + "…" : text;
+}
+
+async function fetchOneFeed(source) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), RSS_FETCH_TIMEOUT_MS);
+  let res;
+  try {
+    res = await fetch(RSS_CORS_PROXY + encodeURIComponent(source.url), { signal: ctrl.signal, cache: "no-store" });
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const text = await res.text();
+  const doc = new DOMParser().parseFromString(text, "text/xml");
+  if (doc.querySelector("parsererror")) throw new Error("Nieprawidłowy XML");
+
+  const items = [];
+  doc.querySelectorAll("item").forEach((item) => {
+    items.push({
+      source: source.name,
+      title: item.querySelector("title")?.textContent?.trim() || "(bez tytułu)",
+      link: item.querySelector("link")?.textContent?.trim() || "",
+      summary: truncate(stripHtml(item.querySelector("description")?.textContent || ""), 400),
+      pubDate: item.querySelector("pubDate")?.textContent || item.getElementsByTagName("dc:date")[0]?.textContent || "",
+    });
+  });
+  doc.querySelectorAll("entry").forEach((entry) => {
+    items.push({
+      source: source.name,
+      title: entry.querySelector("title")?.textContent?.trim() || "(bez tytułu)",
+      link: entry.querySelector("link")?.getAttribute("href") || entry.querySelector("link")?.textContent?.trim() || "",
+      summary: truncate(stripHtml(entry.querySelector("summary")?.textContent || entry.querySelector("content")?.textContent || ""), 400),
+      pubDate: entry.querySelector("updated")?.textContent || entry.querySelector("published")?.textContent || "",
+    });
+  });
+  return items.slice(0, 6);
+}
+
+function newsPromptTemplate(item) {
+  return `Poniżej news ze świata AI. Na jego podstawie zaproponuj pomysł na post/rolkę social media dla mojej marki (o AI, narzędziach i tworzeniu contentu). Zwróć odpowiedź dokładnie w poniższym formacie, zachowując nagłówki, po polsku.
+
+--- NEWS ---
+Tytuł: ${item.title}
+Streszczenie: ${item.summary}
+Źródło: ${item.link}
+--- KONIEC NEWSA ---
+
+Tytuł: [krótki, chwytliwy tytuł tematu w 3-8 słowach]
+Hook: [chwytliwe pierwsze zdanie posta/rolki nawiązujące do tego newsa]
+Treść: [rozwinięcie - co warto powiedzieć widzowi o tym newsie]
+Call to Action: [wezwanie do działania]
+Etap lejka: [ToFu / MoFu / BoFu + krótkie uzasadnienie w nawiasie]
+Wiedza dla odbiorcy: [najważniejsza wiedza/lekcja, jaką widz wynosi z tego posta]
+Wskazówki jak przerobić na swój pomysł/markę: [konkretna propozycja jak to ubrać pod moją markę, najlepiej z przykładowym hookiem]`;
+}
+
+function rssCardHtml(item, idx) {
+  const date = item.pubDate ? new Date(item.pubDate) : null;
+  const dateStr = date && !isNaN(date) ? date.toLocaleDateString("pl-PL", { day: "2-digit", month: "short" }) : "";
+  return `
+    <div class="prompt-card">
+      <div class="parent-title">${escapeHtml(item.source)}${dateStr ? " · " + dateStr : ""}</div>
+      <h4>${escapeHtml(item.title)}</h4>
+      <p class="hook-preview" style="margin: 6px 0 10px;">${escapeHtml(item.summary)}</p>
+      <div class="prompt-footer">
+        <a href="${escapeHtml(item.link)}" target="_blank" rel="noopener" style="color:var(--accent); font-size:12.5px;">Otwórz źródło ↗</a>
+        <button class="btn btn-ghost btn-small" data-rss-copy="${idx}">📋 Kopiuj do promptu dla AI</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderRssList() {
+  const sourceFilter = document.getElementById("filter-rss-source").value;
+  const filtered = sourceFilter ? rssItems.filter((i) => i.source === sourceFilter) : rssItems;
+  document.getElementById("rss-count").textContent = rssItems.length ? `${filtered.length} / ${rssItems.length} newsów` : "";
+  const list = document.getElementById("rss-list");
+  if (!filtered.length) {
+    list.innerHTML = `<p class="placeholder">Brak newsów do pokazania.</p>`;
+    return;
+  }
+  list.innerHTML = filtered.map((item) => rssCardHtml(item, rssItems.indexOf(item))).join("");
+}
+
+document.getElementById("btn-fetch-rss").addEventListener("click", async () => {
+  if (rssLoading) return;
+  rssLoading = true;
+  const btn = document.getElementById("btn-fetch-rss");
+  const originalLabel = btn.textContent;
+  btn.textContent = "⏳ Pobieram…";
+  btn.disabled = true;
+  document.getElementById("rss-list").innerHTML = `<p class="placeholder">Pobieram najnowsze newsy z ${RSS_SOURCES.length} źródeł…</p>`;
+
+  rssItems = [];
+  let failedCount = 0;
+  const results = await Promise.allSettled(RSS_SOURCES.map(fetchOneFeed));
+  results.forEach((r, i) => {
+    if (r.status === "fulfilled") {
+      rssItems.push(...r.value);
+    } else {
+      failedCount++;
+      console.warn("Nie udało się pobrać kanału:", RSS_SOURCES[i].name, r.reason);
+    }
+  });
+  rssItems.sort((a, b) => new Date(b.pubDate || 0) - new Date(a.pubDate || 0));
+
+  const sourceSelect = document.getElementById("filter-rss-source");
+  sourceSelect.innerHTML = '<option value="">Wszystkie źródła</option>';
+  RSS_SOURCES.forEach((s) => {
+    const opt = document.createElement("option");
+    opt.value = s.name;
+    opt.textContent = s.name;
+    sourceSelect.appendChild(opt);
+  });
+
+  renderRssList();
+  btn.textContent = originalLabel;
+  btn.disabled = false;
+  rssLoading = false;
+
+  if (failedCount) {
+    showToast(`Załadowano newsy (${failedCount}/${RSS_SOURCES.length} źródeł nie odpowiedziało)`);
+  } else {
+    showToast("Newsy załadowane ✓");
+  }
+});
+
+document.getElementById("filter-rss-source").addEventListener("change", renderRssList);
+
+document.getElementById("rss-list").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-rss-copy]");
+  if (!btn) return;
+  const item = rssItems[Number(btn.dataset.rssCopy)];
+  if (item) copyToClipboard(newsPromptTemplate(item), "Prompt z newsem skopiowany — wklej do Gemini/ChatGPT 📰");
+});
+
 // ---------- GENERATOR tab ----------
 const genResult = document.getElementById("generator-result");
 
