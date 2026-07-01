@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Generator Pomysłów na Content</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">✦</span>
+        <div>
+          <h1>Generator Pomysłów na Content</h1>
+          <p class="subtitle">Twoja baza wiedzy o AI + content, zamieniona w narzędzie do pracy</p>
+        </div>
+      </div>
+      <nav class="tabs" id="tabs">
+        <button class="tab-btn active" data-tab="generator">🎲 Generator</button>
+        <button class="tab-btn" data-tab="baza">📚 Baza pomysłów</button>
+        <button class="tab-btn" data-tab="prompty">🧠 Prompty</button>
+        <button class="tab-btn" data-tab="moje">⭐ Moje pomysły</button>
+      </nav>
+    </header>
+
+    <main>
+      <!-- GENERATOR TAB -->
+      <section class="tab-panel active" id="tab-generator">
+        <div class="panel-intro">
+          <h2>Wygeneruj pomysł</h2>
+          <p>Wylosuj gotowy pomysł z bazy albo pozwól aplikacji wymieszać elementy (hook + insight + adaptacja) z różnych wpisów, żeby dostać świeży mashup do dalszej obróbki.</p>
+        </div>
+
+        <div class="generator-controls">
+          <div class="filter-group">
+            <label for="gen-tag-filter">Filtruj po temacie</label>
+            <select id="gen-tag-filter">
+              <option value="">Wszystkie tematy</option>
+            </select>
+          </div>
+          <div class="generator-buttons">
+            <button class="btn btn-primary" id="btn-random-idea">🎲 Losuj gotowy pomysł</button>
+            <button class="btn btn-accent" id="btn-mashup">✨ Wymieszaj (mashup)</button>
+          </div>
+        </div>
+
+        <div id="generator-result" class="generator-result empty">
+          <p class="placeholder">Kliknij jeden z przycisków powyżej, żeby zobaczyć pomysł ↑</p>
+        </div>
+      </section>
+
+      <!-- BAZA TAB -->
+      <section class="tab-panel" id="tab-baza">
+        <div class="panel-intro">
+          <h2>Baza pomysłów</h2>
+          <p>Wszystkie przeanalizowane posty z Twoich plików — przeglądaj, filtruj, szukaj inspiracji.</p>
+        </div>
+
+        <div class="toolbar">
+          <input type="search" id="search-baza" placeholder="Szukaj po słowie kluczowym, haśle, temacie…" />
+          <select id="filter-funnel">
+            <option value="">Wszystkie etapy lejka</option>
+            <option value="ToFu">ToFu</option>
+            <option value="MoFu">MoFu</option>
+            <option value="BoFu">BoFu</option>
+          </select>
+          <select id="filter-tag">
+            <option value="">Wszystkie tematy</option>
+          </select>
+          <span class="result-count" id="baza-count"></span>
+        </div>
+
+        <div class="cards-grid" id="baza-grid"></div>
+      </section>
+
+      <!-- PROMPTY TAB -->
+      <section class="tab-panel" id="tab-prompty">
+        <div class="panel-intro">
+          <h2>Gotowe prompty</h2>
+          <p>Wyciągnięte z materiałów źródłowych szablony promptów — gotowe do skopiowania i podmiany danych w nawiasach [TAK].</p>
+        </div>
+
+        <div class="toolbar">
+          <input type="search" id="search-prompty" placeholder="Szukaj promptu…" />
+          <select id="filter-tag-prompty">
+            <option value="">Wszystkie tematy</option>
+          </select>
+          <span class="result-count" id="prompty-count"></span>
+        </div>
+
+        <div class="prompts-list" id="prompty-list"></div>
+      </section>
+
+      <!-- MOJE POMYSŁY TAB -->
+      <section class="tab-panel" id="tab-moje">
+        <div class="panel-intro">
+          <h2>Moje pomysły</h2>
+          <p>Twoje zapisane i własnoręcznie dodane pomysły. Trzymane lokalnie w przeglądarce (localStorage) — nic nie wysyłamy nigdzie indziej.</p>
+        </div>
+
+        <div class="my-ideas-actions">
+          <button class="btn btn-primary" id="btn-add-idea">➕ Dodaj własny pomysł</button>
+          <button class="btn btn-ghost" id="btn-export">⬇️ Eksportuj (JSON)</button>
+          <label class="btn btn-ghost" for="import-file">⬆️ Importuj (JSON)</label>
+          <input type="file" id="import-file" accept="application/json" hidden />
+        </div>
+
+        <div class="cards-grid" id="moje-grid"></div>
+        <p id="moje-empty" class="placeholder" style="display:none;">Nie masz jeszcze żadnych zapisanych pomysłów. Zapisz coś z Bazy pomysłów (⭐) albo dodaj własny.</p>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: szczegóły pomysłu -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal" id="modal-content"></div>
+  </div>
+
+  <!-- Modal: dodaj pomysł -->
+  <div class="modal-overlay" id="form-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Dodaj własny pomysł</h3>
+        <button class="modal-close" id="form-close">✕</button>
+      </div>
+      <div class="ai-paste-block">
+        <div class="ai-paste-header">
+          <strong>🤖 Wklej analizę z Gemini / ChatGPT</strong>
+          <button type="button" class="btn btn-ghost btn-small" id="copy-gemini-prompt">📋 Kopiuj prompt dla AI</button>
+        </div>
+        <p class="ai-paste-hint">Wrzuć pobrane wideo do Gemini z tym promptem, a odpowiedź wklej niżej — formularz uzupełni się sam.</p>
+        <textarea id="ai-paste-textarea" rows="6" placeholder="Wklej tutaj odpowiedź od AI (Tytuł / Hook / Treść / Call to Action / Etap lejka / Wiedza dla odbiorcy / Wskazówki jak przerobić)…"></textarea>
+        <button type="button" class="btn btn-accent btn-small" id="ai-paste-fill">✨ Uzupełnij formularz</button>
+      </div>
+      <hr class="form-divider" />
+      <form id="idea-form" class="idea-form">
+        <label>Tytuł*
+          <input type="text" name="title" required />
+        </label>
+        <label>Hook (pierwsze zdanie/przyciągacz)
+          <textarea name="hook" rows="2"></textarea>
+        </label>
+        <label>Treść / rozwinięcie
+          <textarea name="content" rows="4"></textarea>
+        </label>
+        <label>Call to Action
+          <input type="text" name="cta" />
+        </label>
+        <label>Etap lejka
+          <select name="funnel">
+            <option value="ToFu">ToFu</option>
+            <option value="MoFu">MoFu</option>
+            <option value="BoFu">BoFu</option>
+          </select>
+        </label>
+        <label>Wiedza dla odbiorcy
+          <textarea name="insight" rows="3"></textarea>
+        </label>
+        <label>Tagi (oddzielone przecinkiem)
+          <input type="text" name="tags" placeholder="Marketing, Claude, Content Plan" />
+        </label>
+        <label>Notatki / adaptacja
+          <textarea name="adapt" rows="3"></textarea>
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Zapisz pomysł</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
