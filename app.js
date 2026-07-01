@@ -430,47 +430,10 @@ document.getElementById("btn-random-idea").addEventListener("click", () => {
   wireSpotlightActions(entry);
 });
 
-document.getElementById("btn-mashup").addEventListener("click", () => {
-  const pool = currentGenPool();
-  if (pool.length < 2) {
-    showToast("Za mało pomysłów dla tego filtra, żeby zrobić miks");
-    return;
-  }
-  const hookSrc = randomFrom(pool);
-  const insightSrc = randomFrom(pool);
-  const adaptSrc = randomFrom(pool);
-  const funnelSrc = randomFrom(pool);
-  const ctaSrc = randomFrom(pool);
-
-  const mashup = {
-    id: "mashup-" + Date.now(),
-    source: "mashup",
-    title: `Mashup: „${hookSrc.title}” × „${adaptSrc.title}”`,
-    hook: hookSrc.hook,
-    content: `Zainspiruj się kątem z „${insightSrc.title}”: ${insightSrc.insight || insightSrc.content}`,
-    cta: ctaSrc.cta,
-    funnel: funnelSrc.funnel,
-    funnelFull: funnelSrc.funnelFull,
-    insight: insightSrc.insight,
-    adapt: adaptSrc.adapt,
-    tags: Array.from(new Set([...(hookSrc.tags || []), ...(adaptSrc.tags || [])])).slice(0, 6),
-  };
-
-  genResult.className = "generator-result filled";
-  genResult.innerHTML = spotlightHtml(mashup, "✨ Świeży mashup — dopracuj i zapisz");
-  wireSpotlightActions(mashup, true);
-});
-
-function wireSpotlightActions(entry, isMashup = false) {
+function wireSpotlightActions(entry) {
   const saveBtn = document.getElementById("spotlight-save-btn");
   const copyBtn = document.getElementById("spotlight-copy-btn");
-  saveBtn.onclick = () => {
-    if (isMashup) {
-      openIdeaForm(entry);
-    } else {
-      toggleSaveFromBaza(entry);
-    }
-  };
+  saveBtn.onclick = () => toggleSaveFromBaza(entry);
   copyBtn.onclick = () => copyToClipboard(ideaToText(entry));
 }
 
